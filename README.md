@@ -4,13 +4,14 @@
 
 A single-page flashcard app for 1,024 essential GRE words. Each word has its part of speech, a plain-English meaning and an example sentence.
 
-- **Flashcards:** tap to flip, then mark "Still learning" or "I knew it". Spaced repetition brings each word back after 1, 3, 7, 14 and 30 days.
-- **Pace:** 20 new words a day, weekends are review only (100 new words a week, about 11 weeks for the full list). Both are adjustable.
-- **Sentence quiz:** pick the word that fits the blank in a sentence.
-- **All words:** search and filter by status.
-- **Progress:** today's date, your day streak, a 5-week calendar of cards studied, and past daily batches you can relearn.
+The app runs in 7-day cycles. A skipped day pushes the plan back one day; it doesn't follow the weekday calendar.
 
-Dark, one-screen layout built for phones, with a bottom tab bar.
+- **Days 1 to 5, learn:** flip through 20 new flashcards until you know them all, then take a 10-question test. You pass with 10/10. Otherwise you review the missed words and take a new test.
+- **Day 6, quiz on all words:** every word from the 5 batches (100 words), picking the word that fits each sentence. Missed words are marked weak and come back later in the quiz.
+- **Day 7, use the words:** 20 questions, weak words first, rotating between explaining a sentence, writing your own sentence, and picking the word. In the Claude version, Claude checks your written answers. On GitHub Pages, you compare with the example and mark yourself.
+- **Practice:** free fill-in-the-blank practice at any time.
+- **Words:** search and filter all words (new, learning, learned, weak).
+- **Progress:** day streak, a monthly calendar of learn and quiz days, past batches you can relearn, and settings.
 
 Progress is saved in your browser (localStorage).
 

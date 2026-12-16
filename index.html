@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d18">
 <title>GRE vocab flashcards</title>
-<meta name="claude:search" content="A dark, phone-friendly flashcard app for learning about 1,000 high-frequency GRE words. Flip cards to see each word's meaning and an example sentence, and spaced repetition schedules reviews. It has a fill-in-the-blank sentence quiz, a searchable word list, a streak calendar, and past daily batches you can relearn.">
+<meta name="claude:search" content="A dark, phone-friendly study app for about 1,000 high-frequency GRE words, run in 7-day cycles: five learn days of 20 flashcards and a 10-question test, then two quiz days. Quizzes ask you to pick the word for a sentence, explain a sentence, and write your own. It has a monthly streak calendar, past batches to relearn, free practice and a searchable word list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -88,7 +88,7 @@ input,select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;bord
 h3{font-size:14px;font-weight:600;margin:16px 0 8px;color:var(--mute)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cal .dow{font-size:11px;color:var(--mute);text-align:center}
-.cal .d{aspect-ratio:1.35;border-radius:7px;background:var(--panel);display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.cal .d{aspect-ratio:1.25;border-radius:7px;background:var(--panel);display:grid;place-items:center;font-size:12px;color:var(--mute)}
 .cal .d.a1{background:#24346e;color:var(--ink)}.cal .d.a2{background:#3a55b8;color:#fff}.cal .d.a3{background:var(--blue);color:#0a0d18;font-weight:600}
 .cal .d.t{outline:2px solid var(--red);outline-offset:-2px}
 .cal .d.x{visibility:hidden}
@@ -110,6 +110,25 @@ nav button{min-height:56px;border-radius:0;font-size:13px;font-weight:600;color:
 nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
 nav button[aria-selected=true]{color:var(--blue)}
 @media(prefers-reduced-motion:reduce){.card,.bar i{transition:none}}
+
+.cyc{display:flex;align-items:center;gap:10px;padding:4px 0 2px;font-size:13px;font-weight:600}
+.dots{display:flex;gap:5px}
+.dots i{width:22px;height:8px;border-radius:4px;background:var(--panel2)}
+.dots i.q{width:14px}
+.dots i.l.f{background:var(--blue)}.dots i.q.f{background:var(--red)}
+.dots i.c{outline:2px solid var(--ink);outline-offset:1px}
+textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:10px 12px;resize:none;margin-bottom:4px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.row2 button{min-height:50px;font-weight:600}
+#check{margin-top:10px}
+.g{color:var(--ok)}.b{color:var(--red)}
+#qp{flex:1;display:flex;flex-direction:column;overflow-y:auto}
+.calh{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}
+.calh h3{margin:0;color:var(--ink);font-size:16px}
+.calh button{min-height:40px;width:44px;padding:0;font-size:24px;color:var(--mute);background:var(--panel)}
+.cal .d.dl{background:var(--blue);color:#0a0d18;font-weight:600}
+.cal .d.dq{background:var(--red);color:#fff;font-weight:600}
+.cal .d.dp{background:#2b3557;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -120,9 +139,11 @@ nav button[aria-selected=true]{color:var(--blue)}
 
 <main>
   <section class="view on" id="study"><div class="wrap">
-    <div class="meta"><span id="mLeft">Loading…</span><span id="mMode"></span></div>
+    <div class="cyc"><div class="dots" id="dots"></div><span id="stepLbl"></span></div>
+    <div class="meta"><span id="mLeft"></span><span id="mMode"></span></div>
     <div class="bar"><i id="pbar"></i></div>
-    <div class="scene" id="scene" tabindex="0" aria-label="Flashcard. Press space to flip.">
+
+    <div class="scene" id="scene" tabindex="0" aria-label="Flashcard. Press space to flip." hidden>
       <div class="card" id="card">
         <div class="face front">
           <div class="tag"><span id="fTag">New word</span><span id="fBox"></span></div>
@@ -140,33 +161,45 @@ nav button[aria-selected=true]{color:var(--blue)}
         </div>
       </div>
     </div>
-    <div class="acts" id="acts">
+    <div class="acts" id="acts" hidden>
       <button class="no" id="bNo">Still learning</button>
       <button class="yes" id="bYes">I knew it</button>
     </div>
+
+    <div class="panel" id="qp" hidden>
+      <div class="tag"><span id="qKind">Which word fits?</span><span id="qWordHint"></span></div>
+      <p class="qs" id="qText"></p>
+      <div class="opts" id="opts"></div>
+      <textarea id="ans" rows="3" placeholder="Type your answer (English or Korean)" hidden></textarea>
+      <div class="fb" id="fb"></div>
+      <div class="row2" id="selfBtns" hidden><button class="no" id="sNo">I missed it</button><button class="yes" id="sYes">I got it</button></div>
+      <button class="pri" id="check" hidden>Check</button>
+      <button class="pri" id="next" hidden>Next</button>
+    </div>
+
     <div class="done" id="doneBox" hidden>
-      <h2 id="doneTitle">Done for today</h2>
+      <h2 id="doneTitle"></h2>
       <p id="doneMsg"></p>
-      <button class="pri" id="extra">Learn 20 more</button>
-      <button class="sec" id="toQuiz">Sentence quiz</button>
+      <button class="pri" id="doneBtn"></button>
+      <button class="sec" id="doneBtn2" hidden></button>
     </div>
   </div></section>
 
   <section class="view" id="quiz"><div class="wrap">
-    <div class="meta"><span id="qScore">Score 0 of 0</span><span id="qFrom"></span></div>
-    <div class="panel">
-      <div class="tag"><span>Which word fits?</span></div>
-      <p class="qs" id="qText"></p>
-      <div class="opts" id="opts"></div>
-      <div class="fb" id="fb"></div>
-      <button class="pri" id="next" hidden>Next</button>
+    <div class="meta"><span id="pScore">Score 0 of 0</span><span id="pFrom"></span></div>
+    <div class="panel" style="flex:1">
+      <div class="tag"><span>Free practice: which word fits?</span></div>
+      <p class="qs" id="pText"></p>
+      <div class="opts" id="pOpts"></div>
+      <div class="fb" id="pfb"></div>
+      <button class="pri" id="pNext" hidden>Next</button>
     </div>
   </div></section>
 
   <section class="view" id="list"><div class="wrap">
     <div class="tools" style="padding-top:4px">
       <input id="q" type="search" placeholder="Search" aria-label="Search words">
-      <select id="filt" aria-label="Filter"><option value="all">All</option><option value="learn">Learning</option><option value="done">Learned</option><option value="new">New</option></select>
+      <select id="filt" aria-label="Filter"><option value="all">All</option><option value="learn">Learning</option><option value="done">Learned</option><option value="weak">Weak</option><option value="new">New</option></select>
     </div>
     <div class="scrollv" id="rows"></div>
   </div></section>
@@ -178,15 +211,14 @@ nav button[aria-selected=true]{color:var(--blue)}
         <div class="kpi"><b id="kLearn">0</b><span>learned</span></div>
         <div class="kpi"><b id="kStart">0</b><span>of <span id="kTot">0</span> started</span></div>
       </div>
-      <h3 id="calTitle">Last 5 weeks</h3>
+      <div class="calh"><button id="calPrev" aria-label="Previous month">&#8249;</button><h3 id="calTitle"></h3><button id="calNext" aria-label="Next month">&#8250;</button></div>
       <div class="cal" id="cal"></div>
-      <div class="legend">Cards studied: <i style="background:var(--panel)"></i>0 <i style="background:#24346e"></i>1–19 <i style="background:#3a55b8"></i>20–39 <i style="background:var(--blue)"></i>40+</div>
+      <div class="legend"><i style="background:var(--blue)"></i>Learn day <i style="background:var(--red)"></i>Quiz day <i style="background:#2b3557"></i>Practiced</div>
       <h3>Past batches</h3>
       <div id="batches"></div>
       <h3>Settings</h3>
       <div class="panel set">
-        <label for="newPer">New words a day <select id="newPer"><option>10</option><option>15</option><option selected>20</option><option>25</option><option>30</option></select></label>
-        <label for="wkend">Weekends are review only <input type="checkbox" id="wkend" checked></label>
+        <label for="newPer">New words per learn day <select id="newPer"><option>10</option><option>15</option><option selected>20</option><option>25</option><option>30</option></select></label>
       </div>
       <p class="note" id="plan"></p>
       <p class="note" id="saveNote"></p>
@@ -195,8 +227,8 @@ nav button[aria-selected=true]{color:var(--blue)}
 </main>
 
 <nav><div class="wrap" role="tablist">
-  <button role="tab" aria-selected="true" data-v="study"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>Cards</button>
-  <button role="tab" aria-selected="false" data-v="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/></svg>Quiz</button>
+  <button role="tab" aria-selected="true" data-v="study"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>Today</button>
+  <button role="tab" aria-selected="false" data-v="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/></svg>Practice</button>
   <button role="tab" aria-selected="false" data-v="list"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Words</button>
   <button role="tab" aria-selected="false" data-v="prog"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Progress</button>
 </div></nav>
@@ -209,174 +241,304 @@ const BY=Object.fromEntries(W.map(x=>[x.w,x]));
 const GAP=[0,1,3,7,14,30];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays=(n,from)=>{const d=from?parse(from):new Date();d.setDate(d.getDate()+n);return day(d)};
-const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const nice=(s,o={weekday:'short',month:'short',day:'numeric'})=>parse(s).toLocaleDateString('en-US',o);
 const hl=s=>esc(s).replace(/\*(.+?)\*/g,'<mark>$1</mark>');
-const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const blank=s=>esc(s).replace(/\*(.+?)\*/,'<span class="blank">&nbsp;</span>');
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const STEPS=['learn','learn','learn','learn','learn','quiz1','quiz2'];
 
-// rec[word]={b,due,n,ts,f}; meta={log:{day:count},newDay,newCount,per,wkend}
-let rec={},meta={log:{},newDay:'',newCount:0,per:20,wkend:true};
+// rec[word]={b,due,n,ts,f,weak}
+// meta={log:{day:cards}, done:{day:type}, steps:[{t,day,words}], cur:{t,words,phase,...}, per}
+let rec={},meta={log:{},done:{},steps:[],cur:null,per:20};
 const LS='gre-vocab-v1';
 try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o){rec=o.rec||{};meta=Object.assign(meta,o.meta||{})}}catch(e){}
-if(!meta.log)meta.log={};
+for(const k of ['log','done'])if(!meta[k])meta[k]={};if(!meta.steps)meta.steps=[];
 for(const w in rec){const r=rec[w];if(!r.f)r.f=r.ts?day(new Date(r.ts)):day()}
 let col=null;
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({rec,meta}))}catch(e){}};
 const saveWord=w=>{saveLocal();if(col)col.doc('w-'+w).set(rec[w]).catch(()=>{})};
 const saveMeta=()=>{saveLocal();if(col)col.doc('meta').set(meta).catch(()=>{})};
+const tick=()=>{const t=day();meta.log[t]=(meta.log[t]||0)+1};
 
-const streak=()=>{let n=0,d=day();if(!meta.log[d])d=addDays(-1);while(meta.log[d]){n++;d=addDays(-1,d)}return n};
-const reviewDay=()=>{const g=new Date().getDay();return meta.wkend!==false&&(g===0||g===6)};
+const streak=()=>{const on=d=>meta.done[d]||meta.log[d];let n=0,d=day();if(!on(d))d=addDays(-1);while(on(d)){n++;d=addDays(-1,d)}return n};
 const learned=()=>W.filter(x=>rec[x.w]&&rec[x.w].b>=3).length;
 const started=()=>W.filter(x=>rec[x.w]).length;
-const dueList=()=>{const t=day();return W.filter(x=>rec[x.w]&&rec[x.w].due<=t).map(x=>x.w)};
-function newAllow(){if(meta.newDay!==day()){meta.newDay=day();meta.newCount=0}if(reviewDay())return 0;return Math.max(0,(+meta.per||20)-meta.newCount)}
+const cycleWords=()=>{const n=meta.steps.length,st=n-(n%7);return meta.steps.slice(st).filter(s=>s.t==='learn').flatMap(s=>s.words)};
+const grade=(w,ok)=>{const r=rec[w]||{b:0,n:0,f:day()};r.n=(r.n||0)+1;r.ts=Date.now();
+  if(ok){r.b=Math.min(5,(r.b||0)+1)}else{r.b=0;r.weak=true}r.due=addDays(GAP[r.b]);rec[w]=r;saveWord(w)};
 
-let queue=[],total=0,cur=null,flipped=false,mode='daily',modeLabel='';
-function build(extra=0){
-  const fresh=W.filter(x=>!rec[x.w]).map(x=>x.w).slice(0,newAllow()+extra);
-  queue=[...shuf(dueList()),...fresh];total=queue.length;mode='daily';modeLabel='';show();
+// ---------- today's step ----------
+let S=null; // working state for current screen
+function ensureCur(){
+  if(meta.cur)return meta.cur;
+  const last=meta.steps[meta.steps.length-1];
+  if(last&&last.day===day())return null; // today's step done
+  const t=STEPS[meta.steps.length%7];
+  let words;
+  if(t==='learn'){words=W.filter(x=>!rec[x.w]).slice(0,+meta.per||20).map(x=>x.w);if(!words.length)return null;
+    const t0=day();for(const w of words){rec[w]={b:0,n:0,f:t0,ts:Date.now()};saveWord(w)}}
+  else if(t==='quiz1')words=shuf(cycleWords());
+  else{const cw=cycleWords(),weak=shuf(cw.filter(w=>rec[w]&&rec[w].weak)),rest=shuf(cw.filter(w=>!(rec[w]&&rec[w].weak)));words=[...weak,...rest].slice(0,20)}
+  meta.cur={t,words,phase:t==='learn'?'cards':'q',start:day()};saveMeta();return meta.cur;
 }
-function relearn(f){
-  queue=shuf(W.filter(x=>rec[x.w]&&rec[x.w].f===f).map(x=>x.w));total=queue.length;mode='batch';modeLabel=nice(f,{month:'short',day:'numeric'})+' batch';
-  go('study');show();
+function finishStep(){
+  const c=meta.cur,t=day();meta.steps.push({t:c.t,day:t,words:c.words});meta.done[t]=c.t==='learn'?'learn':'quiz';
+  if(c.t==='quiz2')for(const w of c.words)if(rec[w]&&S&&S.right&&S.right.has(w)){rec[w].weak=false;saveWord(w)}
+  meta.cur=null;saveMeta();
 }
 function head(){
   const s=streak();$('sStreak').textContent=s+(s===1?' day':' days');
-  $('today').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+(reviewDay()?' · review day':'');
+  $('today').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const n=meta.steps.length%7,curIdx=meta.cur?n:(meta.steps.length&&meta.steps[meta.steps.length-1].day===day()?(n+6)%7:n);
+  const doneToday=!meta.cur&&meta.steps.length&&meta.steps[meta.steps.length-1].day===day();
+  $('dots').innerHTML=STEPS.map((t,i)=>{const past=i<n||(doneToday&&n===0);return '<i class="'+(t==='learn'?'l':'q')+(past?' f':'')+(i===curIdx&&!doneToday?' c':'')+'"></i>'}).join('');
+  const t=STEPS[curIdx];
+  $('stepLbl').textContent='Day '+(curIdx+1)+' of 7 · '+(t==='learn'?'Learn':t==='quiz1'?'Quiz: all words':'Quiz: use the words');
 }
-function show(){
-  head();
-  const done=!queue.length;
-  $('scene').hidden=done;$('acts').hidden=done;$('doneBox').hidden=!done;
-  $('pbar').style.width=total?((total-queue.length)/total*100)+'%':'100%';
-  if(done){
-    $('mLeft').textContent='All caught up';$('mMode').textContent='';
-    const wasBatch=mode==='batch';
-    const nxt=W.map(x=>rec[x.w]&&rec[x.w].due).filter(Boolean).sort().find(d=>d>day());
-    $('doneTitle').textContent=wasBatch?'Batch done':reviewDay()?'Review day':'Done for today';
-    $('doneMsg').textContent=wasBatch?'Nice. Missed words will come back in your daily reviews.':(reviewDay()?'No new words on weekends. Take the quiz to lock in this week’s words.':'Every due card is reviewed.')+(nxt&&!wasBatch?' Next review: '+nice(nxt)+'.':'');
-    $('extra').textContent=wasBatch?'Back to today':'Learn 20 more';
-    $('extra').hidden=!wasBatch&&!W.some(x=>!rec[x.w]);
-    mode=wasBatch?'batchdone':mode;return}
-  cur=BY[queue[0]];flipped=false;$('card').classList.remove('flip');
-  const r=rec[cur.w];
-  $('mLeft').innerHTML='<b>'+queue.length+'</b> left';
-  $('mMode').textContent=modeLabel||(reviewDay()?'Review day':'Today');
-  $('fTag').textContent=r?'Review':'New word';$('fBox').textContent=r?'Level '+r.b+' of 5':'';
+function hideAll(){for(const id of ['scene','acts','qp','doneBox'])$(id).hidden=true}
+function render(){
+  head();hideAll();
+  const c=ensureCur();head();
+  if(!c){return doneScreen()}
+  if(c.t==='learn'&&c.phase==='cards')return cardsPhase(c.queue||shuf(c.words),'Learn today’s '+c.words.length+' words');
+  if(c.t==='learn'&&c.phase==='test')return startTest(c);
+  if(c.t==='quiz1')return startQuiz1(c);
+  return startQuiz2(c);
+}
+function doneScreen(){
+  $('doneBox').hidden=false;$('mLeft').textContent='';$('mMode').textContent='';$('pbar').style.width='100%';
+  const nextT=STEPS[meta.steps.length%7];
+  if(!W.some(x=>!rec[x.w])&&nextT==='learn'){$('doneTitle').textContent='All 1,024 words started';$('doneMsg').textContent='Keep practicing and relearning batches from Progress.'}
+  else{$('doneTitle').textContent='Today is done';
+    $('doneMsg').textContent='Come back tomorrow for '+(nextT==='learn'?'your next 20 words.':nextT==='quiz1'?'quiz day 1: every word from your 5 batches.':'quiz day 2: explain, write and pick the words.')+' Skipping a day just pushes the plan back one day.'}
+  $('doneBtn').textContent='Free practice';$('doneBtn').onclick=()=>go('quiz');
+  $('doneBtn2').hidden=false;$('doneBtn2').textContent='Relearn a past batch';$('doneBtn2').onclick=()=>go('prog');
+}
+
+// ---------- flashcards ----------
+let cur=null,flipped=false,cardsDone=null,cardsTotal=0;
+function cardsPhase(queue,label,onDone){
+  S={queue:queue.slice(),label};cardsTotal=queue.length;cardsDone=onDone||(()=>{meta.cur.phase='test';delete meta.cur.queue;saveMeta();render()});
+  showCard();
+}
+function showCard(){
+  hideAll();
+  if(!S.queue.length){cardsDone();return}
+  $('scene').hidden=false;$('acts').hidden=false;
+  cur=BY[S.queue[0]];flipped=false;$('card').classList.remove('flip');
+  const known=cardsTotal-new Set(S.queue).size;
+  $('mLeft').innerHTML='<b>'+known+'</b> of '+cardsTotal+' known';$('mMode').textContent=S.label;
+  $('pbar').style.width=(known/cardsTotal*100)+'%';
+  const r=rec[cur.w];$('fTag').textContent=r&&r.n?'Review':'New word';$('fBox').textContent=r&&r.n?'Level '+r.b+' of 5':'';
   $('fWord').textContent=cur.w;$('bWord').textContent=cur.w;$('bPos').textContent=cur.p;$('bDef').textContent=cur.d;
   $('bEx').innerHTML=hl(cur.s);$('bAlt').hidden=true;$('bAlt').textContent='';
   $('another').hidden=!sample;$('another').disabled=false;$('another').textContent='Another sentence';
 }
 function flip(){flipped=!flipped;$('card').classList.toggle('flip',flipped)}
 function answer(ok){
-  if(!cur||!queue.length)return;
-  const t=day(),w=cur.w,r=rec[w]||{b:0,n:0,f:t};
-  if(!rec[w]){if(meta.newDay!==t){meta.newDay=t;meta.newCount=0}meta.newCount++}
-  meta.log[t]=(meta.log[t]||0)+1;saveMeta();
-  r.n=(r.n||0)+1;r.ts=Date.now();
-  if(ok){r.b=Math.min(5,(r.b||0)+1);r.due=addDays(GAP[r.b]);queue.shift()}
-  else{r.b=0;r.due=t;queue.shift();queue.splice(Math.min(3,queue.length),0,w)}
-  rec[w]=r;saveWord(w);show();
+  if(!cur||!S||!S.queue)return;
+  const w=S.queue.shift();tick();
+  if(!ok)S.queue.splice(Math.min(3,S.queue.length),0,w);
+  if(meta.cur&&meta.cur.phase==='cards'){meta.cur.queue=S.queue.slice()}
+  saveMeta();showCard();
 }
 $('scene').onclick=e=>{if(e.target.closest('button'))return;flip()};
 $('bYes').onclick=()=>answer(true);$('bNo').onclick=()=>answer(false);
-$('extra').onclick=()=>build(mode==='batchdone'?0:20);
-$('toQuiz').onclick=()=>go('quiz');
-$('newPer').onchange=e=>{meta.per=+e.target.value;saveMeta();if(mode==='daily')build();prog()};
-$('wkend').onchange=e=>{meta.wkend=e.target.checked;saveMeta();if(mode==='daily')build();prog()};
-document.addEventListener('keydown',e=>{
-  if(e.target.matches('input,select,textarea'))return;
-  if(view==='study'&&queue.length){
-    if(e.key===' '){e.preventDefault();flip()}else if(e.key==='1')answer(false);else if(e.key==='2')answer(true);
-  }else if(view==='quiz'){
-    if(/^[1-4]$/.test(e.key)){const b=$('opts').children[+e.key-1];if(b&&!b.disabled)b.click()}
-    else if(e.key==='Enter'&&!$('next').hidden)nextQ();
-  }
-});
 
+// ---------- question panel ----------
+function ask(o){ // o:{kind,w,mode:'choose'|'explain'|'write',onAnswer(ok)}
+  hideAll();$('qp').hidden=false;const x=BY[o.w];S.q=o;
+  $('fb').innerHTML='';$('next').hidden=true;$('selfBtns').hidden=true;$('ans').value='';
+  $('qKind').textContent=o.mode==='choose'?'Which word fits?':o.mode==='explain'?'What does this sentence mean?':'Write your own sentence';
+  $('qWordHint').textContent=o.mode==='choose'?'':x.w;
+  if(o.mode==='choose'){
+    $('qText').innerHTML=blank(x.s);$('ans').hidden=true;$('check').hidden=true;
+    const opts=shuf([x,...shuf(W.filter(y=>y.w!==x.w&&y.p===x.p)).slice(0,3)]);
+    $('opts').innerHTML=opts.map(y=>'<button data-w="'+esc(y.w)+'">'+esc(y.w)+'</button>').join('');$('opts').hidden=false;
+  }else{
+    $('opts').hidden=true;$('ans').hidden=false;$('check').hidden=false;$('check').disabled=false;$('check').textContent='Check';
+    $('qText').innerHTML=o.mode==='explain'?hl(x.s):'Use <mark>'+esc(x.w)+'</mark> <i class="pos">('+esc(x.p)+')</i> in a sentence that shows you know what it means.';
+    $('ans').placeholder=o.mode==='explain'?'Explain it in your own words (English or Korean)':'Write a sentence with "'+x.w+'"';
+  }
+}
+$('opts').onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const o=S.q,x=BY[o.w];
+  const ok=b.dataset.w===x.w;
+  for(const y of $('opts').children){y.disabled=true;if(y.dataset.w===x.w)y.classList.add('r')}
+  if(!ok)b.classList.add('w');
+  $('qText').innerHTML=hl(x.s);
+  $('fb').innerHTML=(ok?'<b class="g">Correct.</b> ':'<b class="b">Not quite.</b> ')+'<b>'+esc(x.w)+'</b>: '+esc(x.d);
+  tick();saveMeta();o.result=ok;$('next').hidden=false;$('next').focus();
+};
+$('check').onclick=async()=>{
+  const o=S.q,x=BY[o.w],a=$('ans').value.trim();if(!a){$('ans').focus();return}
+  $('check').disabled=true;
+  if(sample){
+    $('check').textContent='Checking…';
+    try{
+      const task=o.mode==='explain'?'The student was shown this sentence: "'+x.s.replace(/\*/g,'')+'" and asked to explain what it means. Judge whether their explanation shows they understood the sentence, especially the word "'+x.w+'".':'The student was asked to write their own sentence using "'+x.w+'" correctly. Judge whether the word is used with the right meaning and acceptable grammar.';
+      const out=await sample('You are grading a GRE vocabulary exercise. The word is "'+x.w+'" ('+x.p+': '+x.d+'). '+task+' Student answer: """'+a+'"""\nReply with JSON only: {"ok": true or false, "feedback": "one or two short sentences. If the student wrote in Korean, write the feedback in Korean; otherwise in English. If wrong, show a corrected version."}',{modelTier:'quick',cache:false});
+      const m=out.text.match(/\{[\s\S]*\}/);const j=JSON.parse(m?m[0]:out.text);
+      $('fb').innerHTML=(j.ok?'<b class="g">Good.</b> ':'<b class="b">Not quite.</b> ')+esc(j.feedback||'')+'<br><span class="pos">'+esc(x.w)+': '+esc(x.d)+'</span>';
+      $('check').hidden=true;tick();saveMeta();o.result=!!j.ok;$('next').hidden=false;return;
+    }catch(e){}
+  }
+  // self-check fallback
+  $('check').hidden=true;
+  $('fb').innerHTML='<b>'+esc(x.w)+'</b> ('+esc(x.p)+'): '+esc(x.d)+'<br>Example: '+hl(x.s)+'<br><span class="pos">Compare with your answer. Did you get it?</span>';
+  $('selfBtns').hidden=false;
+};
+$('sYes').onclick=()=>{tick();saveMeta();S.q.result=true;S.q.onAnswer(true)};
+$('sNo').onclick=()=>{tick();saveMeta();S.q.result=false;S.q.onAnswer(false)};
+$('next').onclick=()=>S.q.onAnswer(S.q.result);
+
+// ---------- learn day test: 10 questions, pass with 10/10 ----------
+function startTest(c){
+  const qs=shuf(c.words).slice(0,10);S={i:0,qs,wrong:[]};
+  const step=()=>{
+    $('mLeft').innerHTML='Question <b>'+(S.i+1)+'</b> of '+S.qs.length;$('mMode').textContent='Daily test · pass with 10/10';
+    $('pbar').style.width=(S.i/S.qs.length*100)+'%';
+    ask({w:S.qs[S.i],mode:'choose',onAnswer:ok=>{grade(S.qs[S.i],ok);if(!ok)S.wrong.push(S.qs[S.i]);S.i++;if(S.i<S.qs.length)step();else result()}});
+  };
+  const result=()=>{
+    hideAll();$('doneBox').hidden=false;$('doneBtn2').hidden=true;const score=S.qs.length-S.wrong.length;$('pbar').style.width='100%';
+    if(!S.wrong.length){finishStep();head();$('doneTitle').textContent='Passed: 10 of 10';$('doneMsg').textContent='Today’s 20 words are done. See you tomorrow.';
+      $('doneBtn').textContent='Free practice';$('doneBtn').onclick=()=>go('quiz');$('doneBtn2').hidden=false;$('doneBtn2').textContent='Done';$('doneBtn2').onclick=()=>render();}
+    else{$('doneTitle').textContent=score+' of 10';$('doneMsg').textContent='You need 10/10 to pass. Review the '+S.wrong.length+' missed word'+(S.wrong.length>1?'s':'')+', then take a new test.';
+      const miss=S.wrong.slice();$('doneBtn').textContent='Review missed words';
+      $('doneBtn').onclick=()=>cardsPhase(miss,'Review missed words',()=>startTest(meta.cur));}
+  };
+  step();
+}
+
+// ---------- quiz day 1: every word of the cycle ----------
+function startQuiz1(c){
+  S={queue:(c.queue||c.words).slice(),total:c.words.length,first:new Set(c.missed||[])};
+  const step=()=>{
+    if(!S.queue.length){
+      const m=S.first.size;finishStep();head();hideAll();$('doneBox').hidden=false;$('doneBtn2').hidden=true;
+      $('doneTitle').textContent=(S.total-m)+' of '+S.total+' right first try';
+      $('doneMsg').textContent=m?m+' weak word'+(m>1?'s':'')+' will come first in tomorrow’s quiz.':'No weak words. Excellent.';
+      $('doneBtn').textContent='Done';$('doneBtn').onclick=()=>render();return}
+    const done=S.total-S.queue.length;
+    $('mLeft').innerHTML='<b>'+done+'</b> of '+S.total;$('mMode').textContent='Quiz day 1 · '+S.first.size+' missed';
+    $('pbar').style.width=(done/S.total*100)+'%';
+    const w=S.queue[0];
+    ask({w,mode:'choose',onAnswer:ok=>{S.queue.shift();grade(w,ok);if(!ok){S.first.add(w);S.queue.splice(Math.min(5,S.queue.length),0,w)}
+      meta.cur.queue=S.queue.slice();meta.cur.missed=[...S.first];saveMeta();step()}});
+  };
+  step();
+}
+
+// ---------- quiz day 2: 20 mixed ----------
+function startQuiz2(c){
+  const modes=['explain','write','choose'];
+  S={i:c.i||0,words:c.words,right:new Set(c.right||[])};
+  const step=()=>{
+    if(S.i>=S.words.length){
+      const n=S.right.size;finishStep();head();hideAll();$('doneBox').hidden=false;$('doneBtn2').hidden=true;
+      $('doneTitle').textContent=n+' of '+S.words.length+' right';$('doneMsg').textContent='This week’s cycle is complete. Tomorrow starts the next 5 batches.';
+      $('doneBtn').textContent='Done';$('doneBtn').onclick=()=>render();return}
+    const w=S.words[S.i],mode=modes[S.i%3];
+    $('mLeft').innerHTML='Question <b>'+(S.i+1)+'</b> of '+S.words.length;$('mMode').textContent='Quiz day 2'+(rec[w]&&rec[w].weak?' · weak word':'');
+    $('pbar').style.width=(S.i/S.words.length*100)+'%';
+    ask({w,mode,onAnswer:ok=>{grade(w,ok);if(ok)S.right.add(w);S.i++;meta.cur.i=S.i;meta.cur.right=[...S.right];saveMeta();step()}});
+  };
+  step();
+}
+
+// ---------- another sentence ----------
 let sample=null;
 $('another').onclick=async e=>{
   e.stopPropagation();if(!sample||!cur)return;
   const w=cur,btn=$('another');btn.disabled=true;btn.textContent='Writing…';
   try{
     const out=await sample('Write one new natural example sentence (under 25 words) that uses the GRE word "'+w.w+'" ('+w.p+': '+w.d+') so its meaning is clear from context. It must differ from: "'+w.s.replace(/\*/g,'')+'". Wrap the word (in whatever form you use) in single asterisks like *word*. Reply with the sentence only.',{modelTier:'quick',cache:false});
-    if(cur!==w)return;
-    $('bAlt').innerHTML=hl(out.text.trim().replace(/^"|"$/g,''));$('bAlt').hidden=false;btn.textContent='Another sentence';
+    if(cur!==w)return;$('bAlt').innerHTML=hl(out.text.trim().replace(/^"|"$/g,''));$('bAlt').hidden=false;btn.textContent='Another sentence';
   }catch(err){btn.textContent=err&&err.code==='rate_limited'?'Try again later':'Couldn’t load one';return}
   btn.disabled=false;
 };
 
-let qs={right:0,n:0},qa=null;
-function nextQ(){
-  const seen=W.filter(x=>rec[x.w]);
-  const pool=seen.length>=8?seen:W;
-  $('qFrom').textContent=seen.length>=8?'Your words':'All words';
-  qa=pool[Math.floor(Math.random()*pool.length)];
-  const opts=shuf([qa,...shuf(W.filter(x=>x.w!==qa.w&&x.p===qa.p)).slice(0,3)]);
-  $('qText').innerHTML=esc(qa.s).replace(/\*(.+?)\*/,'<span class="blank">&nbsp;</span>');
-  $('opts').innerHTML=opts.map(o=>'<button data-w="'+esc(o.w)+'">'+esc(o.w)+'</button>').join('');
-  $('fb').textContent='';$('next').hidden=true;
+// ---------- free practice ----------
+let pq=null,ps={r:0,n:0};
+function pNext(){
+  const seen=W.filter(x=>rec[x.w]);const pool=seen.length>=8?seen:W;
+  $('pFrom').textContent=seen.length>=8?'Your words':'All words';
+  pq=pool[Math.floor(Math.random()*pool.length)];
+  $('pText').innerHTML=blank(pq.s);
+  $('pOpts').innerHTML=shuf([pq,...shuf(W.filter(x=>x.w!==pq.w&&x.p===pq.p)).slice(0,3)]).map(o=>'<button data-w="'+esc(o.w)+'">'+esc(o.w)+'</button>').join('');
+  $('pfb').textContent='';$('pNext').hidden=true;
 }
-$('opts').onclick=e=>{
-  const b=e.target.closest('button');if(!b||b.disabled)return;
-  const ok=b.dataset.w===qa.w;qs.n++;if(ok)qs.right++;
-  for(const x of $('opts').children){x.disabled=true;if(x.dataset.w===qa.w)x.classList.add('r')}
-  if(!ok)b.classList.add('w');
-  $('qText').innerHTML=hl(qa.s);
-  $('fb').innerHTML=(ok?'<b style="color:var(--ok)">Correct.</b> ':'<b style="color:var(--red)">Not quite.</b> ')+'<b>'+esc(qa.w)+'</b>: '+esc(qa.d);
-  if(!ok&&rec[qa.w]){rec[qa.w].due=day();rec[qa.w].b=Math.min(rec[qa.w].b,1);rec[qa.w].ts=Date.now();saveWord(qa.w)}
-  $('qScore').textContent='Score '+qs.right+' of '+qs.n;$('next').hidden=false;$('next').focus();
+$('pOpts').onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const ok=b.dataset.w===pq.w;ps.n++;if(ok)ps.r++;
+  for(const x of $('pOpts').children){x.disabled=true;if(x.dataset.w===pq.w)x.classList.add('r')}if(!ok)b.classList.add('w');
+  $('pText').innerHTML=hl(pq.s);$('pfb').innerHTML=(ok?'<b class="g">Correct.</b> ':'<b class="b">Not quite.</b> ')+'<b>'+esc(pq.w)+'</b>: '+esc(pq.d);
+  if(!ok&&rec[pq.w]){rec[pq.w].weak=true;saveWord(pq.w)}
+  tick();saveMeta();$('pScore').textContent='Score '+ps.r+' of '+ps.n;$('pNext').hidden=false;
 };
-$('next').onclick=nextQ;
+$('pNext').onclick=pNext;
 
+// ---------- words ----------
 function rows(){
   const q=$('q').value.trim().toLowerCase(),f=$('filt').value;
-  const out=W.filter(x=>{const r=rec[x.w];const st=!r?'new':r.b>=3?'done':'learn';return (f==='all'||f===st)&&(!q||x.w.includes(q)||x.d.toLowerCase().includes(q))})
+  const out=W.filter(x=>{const r=rec[x.w];const st=!r||!r.n?'new':r.b>=3?'done':'learn';return (f==='all'||f===st||(f==='weak'&&r&&r.weak))&&(!q||x.w.includes(q)||x.d.toLowerCase().includes(q))})
     .sort((a,b)=>a.w.localeCompare(b.w));
-  $('rows').innerHTML=out.length?out.map(x=>{const r=rec[x.w];const st=!r?['','New']:r.b>=3?['l','Learned']:['s','Learning'];
+  $('rows').innerHTML=out.length?out.map(x=>{const r=rec[x.w];const st=!r||!r.n?['','New']:r.weak?['s','Weak']:r.b>=3?['l','Learned']:['s','Learning'];
     return '<div class="row"><div><b>'+esc(x.w)+'</b><span class="pill '+st[0]+'">'+st[1]+'</span></div><p><i>'+esc(x.p)+'</i> · '+esc(x.d)+'</p></div>'}).join(''):'<p class="empty">No words match.</p>';
 }
 $('q').oninput=rows;$('filt').onchange=rows;
 
+// ---------- progress ----------
+let calOff=0;
 function prog(){
   const s=streak();$('kStreak').textContent=s;$('kLearn').textContent=learned();$('kStart').textContent=started();$('kTot').textContent=W.length;
-  // calendar: 5 weeks ending this week (Mon start)
-  const t=new Date(),off=(t.getDay()+6)%7,start=addDays(-off-28);
+  const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+calOff,1);
+  $('calTitle').textContent=m.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const lead=(m.getDay()+6)%7,dim=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
   let h=['M','T','W','T','F','S','S'].map(d=>'<div class="dow">'+d+'</div>').join('');
-  for(let i=0;i<35;i++){const d=addDays(i,start),c=meta.log[d]||0,fut=d>day();
-    h+='<div class="d'+(fut?' x':'')+(c>=40?' a3':c>=20?' a2':c>0?' a1':'')+(d===day()?' t':'')+'" title="'+esc(nice(d))+': '+c+' cards">'+parse(d).getDate()+'</div>'}
+  for(let i=0;i<lead;i++)h+='<div class="d x"></div>';
+  for(let i=1;i<=dim;i++){const d=day(new Date(m.getFullYear(),m.getMonth(),i)),t=meta.done[d],c=meta.log[d]||0;
+    h+='<div class="d'+(t==='learn'?' dl':t==='quiz'?' dq':c?' dp':'')+(d===day()?' t':'')+'" title="'+esc(nice(d))+(t?': '+t+' day':c?': practiced':'')+'">'+i+'</div>'}
   $('cal').innerHTML=h;
-  $('calTitle').textContent=nice(start,{month:'short',day:'numeric'})+' – '+nice(day(),{month:'short',day:'numeric'});
-  // batches
-  const g={};for(const w in rec){if(!BY[w])continue;const f=rec[w].f;(g[f]=g[f]||[]).push(w)}
-  const keys=Object.keys(g).sort().reverse();
-  $('batches').innerHTML=keys.length?keys.map(f=>{const ws=g[f],l=ws.filter(w=>rec[w].b>=3).length;
-    return '<div class="batch"><div><b>'+esc(nice(f))+'</b><span>'+ws.length+(ws.length===1?' word':' words')+' · '+l+' learned · '+esc(ws.slice(0,3).join(', '))+(ws.length>3?'…':'')+'</span></div><button data-f="'+esc(f)+'">Relearn</button></div>'}).join(''):'<p class="empty">Your daily batches will show here after your first session.</p>';
-  const left=W.length-started(),per=(+meta.per||20)*(meta.wkend!==false?5:7),wk=Math.ceil(left/per);
-  $('plan').textContent=left?'About '+wk+' week'+(wk===1?'':'s')+' of new words left at '+per+' a week.':'You’ve started every word. Keep reviewing.';
+  const g={};for(const st of meta.steps)if(st.t==='learn')g[st.day+'|'+st.words[0]]=st;
+  if(meta.cur&&meta.cur.t==='learn')g['now']={day:day(),words:meta.cur.words,now:true};
+  const keys=Object.keys(g).reverse();
+  $('batches').innerHTML=keys.length?keys.map((k,i)=>{const b=g[k],ws=b.words.filter(w=>BY[w]),l=ws.filter(w=>rec[w]&&rec[w].b>=3).length,wk=ws.filter(w=>rec[w]&&rec[w].weak).length;
+    return '<div class="batch"><div><b>'+esc(nice(b.day))+(b.now?' (today)':'')+'</b><span>'+ws.length+' words · '+l+' learned'+(wk?' · '+wk+' weak':'')+'</span></div><button data-k="'+esc(k)+'">Relearn</button></div>'}).join(''):'<p class="empty">Your daily batches will show here after your first learn day.</p>';
+  $('batches').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const bt=g[b.dataset.k];go('study');
+    cardsPhase(shuf(bt.words),'Relearn '+nice(bt.day,{month:'short',day:'numeric'})+' batch',()=>{hideAll();$('doneBox').hidden=false;$('doneTitle').textContent='Batch reviewed';$('doneMsg').textContent='Nice. Head back to today’s plan when you’re ready.';$('doneBtn').textContent='Back to today';$('doneBtn').onclick=()=>render();$('doneBtn2').hidden=true})};
+  const left=W.filter(x=>!rec[x.w]).length,wk=Math.ceil(left/((+meta.per||20)*5));
+  $('plan').textContent=left?left+' words left · about '+wk+' more cycle'+(wk===1?'':'s')+' of 7 days.':'Every word has been started.';
 }
-$('batches').onclick=e=>{const b=e.target.closest('button[data-f]');if(b)relearn(b.dataset.f)};
+$('calPrev').onclick=()=>{calOff--;prog()};$('calNext').onclick=()=>{calOff++;prog()};
+$('newPer').onchange=e=>{meta.per=+e.target.value;saveMeta();prog()};
 
+// ---------- nav ----------
 let view='study';
 function go(v){view=v;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.v===v);
   for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id===v);
-  if(v==='quiz'&&!qa)nextQ();if(v==='list')rows();if(v==='prog')prog();if(v==='study')head();
+  if(v==='quiz'&&!pq)pNext();if(v==='list')rows();if(v==='prog')prog();if(v==='study')head();
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>go(b.dataset.v);
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{if(b.dataset.v==='study'&&view==='study')return;go(b.dataset.v)};
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['study','quiz','list','prog'].includes(h))go(h)});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea'))return;
+  if(view==='study'&&!$('scene').hidden){if(e.key===' '){e.preventDefault();flip()}else if(e.key==='1')answer(false);else if(e.key==='2')answer(true)}
+  else if(view==='study'&&!$('qp').hidden){if(/^[1-4]$/.test(e.key)&&!$('opts').hidden){const b=$('opts').children[+e.key-1];if(b&&!b.disabled)b.click()}else if(e.key==='Enter'&&!$('next').hidden)$('next').click()}
+});
 
-$('newPer').value=String(meta.per||20);$('wkend').checked=meta.wkend!==false;
-build();
+$('newPer').value=String(meta.per||20);
+render();
 {const h=location.hash.slice(1);if(['quiz','list','prog'].includes(h))go(h)}
 $('saveNote').textContent='Progress is saved in this browser.';
 
 (async()=>{
   try{
     const C=window.claude;if(!C||!C.use)return;
-    C.use('sample').then(s=>{if(s){sample=s;if(cur&&queue.length)$('another').hidden=false}}).catch(()=>{});
+    C.use('sample').then(s=>{if(s){sample=s;if(cur&&!$('scene').hidden)$('another').hidden=false}}).catch(()=>{});
     const [d,u]=await Promise.all([C.use('db'),C.use('user')]);
     if(!d||!u)return;
     const uid=await u.id();if(!uid)return;
@@ -385,15 +547,15 @@ $('saveNote').textContent='Progress is saved in this browser.';
     let changed=false;const have=new Set();
     for(const s of snap.docs){
       const id=s.id||'';const v=s.data();have.add(id);
-      if(id==='meta'&&v){const log=Object.assign({},v.log||{});for(const k in meta.log)log[k]=Math.max(log[k]||0,meta.log[k]);meta=Object.assign({},meta,v,{log});changed=true}
-      else if(id.startsWith('w-')){const w=id.slice(2);if(BY[w]&&(!rec[w]||(v.ts||0)>(rec[w].ts||0))){rec[w]=Object.assign({},v);if(!rec[w].f)rec[w].f=v.ts?day(new Date(v.ts)):day();changed=true}}
+      if(id==='meta'&&v){if((v.steps||[]).length>meta.steps.length||((v.steps||[]).length===meta.steps.length&&v.cur&&!meta.cur)){const log=Object.assign({},v.log||{});for(const k in meta.log)log[k]=Math.max(log[k]||0,meta.log[k]);meta=Object.assign({log:{},done:{},steps:[]},v,{log});changed=true}}
+      else if(id.startsWith('w-')){const w=id.slice(2);if(BY[w]&&(!rec[w]||(v.ts||0)>(rec[w].ts||0))){rec[w]=Object.assign({},v);changed=true}}
     }
     col=c;
     for(const w in rec)if(!have.has('w-'+w))c.doc('w-'+w).set(rec[w]).catch(()=>{});
     saveMeta();
     $('saveNote').textContent='Progress syncs to your Claude account.';
-    $('newPer').value=String(meta.per||20);$('wkend').checked=meta.wkend!==false;
-    if(changed){if(mode==='daily')build();else head();if(view==='list')rows();if(view==='prog')prog()}
+    $('newPer').value=String(meta.per||20);
+    if(changed){if(view==='study'&&$('scene').hidden===false&&S&&S.queue&&meta.cur&&meta.cur.phase==='cards'){}else render();if(view==='list')rows();if(view==='prog')prog()}
   }catch(e){}
 })();
 }
