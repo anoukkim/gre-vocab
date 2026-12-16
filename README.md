@@ -1,12 +1,14 @@
 # GRE vocab flashcards
 
+Every word has two example sentences: one on the flashcard and a different one used in tests and quizzes.
+
 **Live app:** https://anoukkim.github.io/gre-vocab/
 
 A single-page flashcard app for 1,024 essential GRE words. Each word has its part of speech, a plain-English meaning and an example sentence.
 
 The app runs in 7-day cycles. A skipped day pushes the plan back one day; it doesn't follow the weekday calendar.
 
-- **Days 1 to 5, learn:** flip through 20 new flashcards until you know them all, then take a 10-question test. You pass with 10/10. Otherwise you review the missed words and take a new test.
+- **Days 1 to 5, learn:** flip through 20 new flashcards in rounds ("I knew it" removes a card; "Still learning" keeps it for the next round) until you know them all, then take a 10-question test. You pass with 10/10. Otherwise you review the missed words and take a new test.
 - **Day 6, quiz on all words:** every word from the 5 batches (100 words), picking the word that fits each sentence. Missed words are marked weak and come back later in the quiz.
 - **Day 7, use the words:** 20 questions, weak words first, rotating between explaining a sentence, writing your own sentence, and picking the word. In the Claude version, Claude checks your written answers. On GitHub Pages, you compare with the example and mark yourself.
 - **Practice:** free fill-in-the-blank practice at any time.
